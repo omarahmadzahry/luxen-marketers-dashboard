@@ -23,7 +23,7 @@ export default async function handler(req,res){
   if(body.commission_paid!==undefined)record.commission_paid=!!body.commission_paid;
   if(body.setup&&typeof body.setup==='object'){record.setup=record.setup||{};for(const k of SETUP_KEYS)if(k in body.setup)record.setup[k]=!!body.setup[k];}
   if(body.service_number!==undefined)record.service_number=String(body.service_number||'').slice(0,30);
-  if(body.trainer_number!==undefined)record.trainer_number=String(body.trainer_number||'').slice(0,30);
+  if(body.trainer_number!==undefined)record.trainer_number=String(body.trainer_number||'').slice(0,30);if(body.follow_up_date!==undefined)record.follow_up_date=body.follow_up_date||null;if(body.follow_up_done!==undefined)record.follow_up_done=!!body.follow_up_done;if(body.notes!==undefined)record.notes=String(body.notes||'').slice(0,2000);
   if(body.action==='renew'){
    record.renewal_date=addMonth(record.renewal_date||today);
    record.status='اشترك وقفل البيع';
