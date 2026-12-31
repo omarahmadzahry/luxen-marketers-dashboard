@@ -3,27 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة عملاء صناع المحتوى | Luxen</title>
+<title>لوحة صناع المحتوى | Luxen</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="لوحة صناع المحتوى">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png">
 <style>
 body{font-family:system-ui,Tahoma,Arial,sans-serif;background:#f4f7f5;color:#12211a;margin:0;padding:28px}
-.wrap{max-width:1000px;margin:auto}
-h1{margin:0 0 6px;font-size:30px}.sub{color:#5b6b62;margin:0 0 22px}
+.wrap{max-width:1100px;margin:auto}h1{margin:0 0 6px;font-size:30px}.sub{color:#5b6b62;margin:0 0 22px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
-.card{background:#fff;border:1px solid #dfe8e2;border-radius:16px;padding:18px}
-.card b{font-size:34px;display:block}.card span{color:#5b6b62}
-.maker{background:#fff;border:1px solid #dfe8e2;border-radius:16px;padding:18px;margin-bottom:16px}
+.card{background:#fff;border:1px solid #dfe8e2;border-radius:16px;padding:18px}.card b{font-size:32px;display:block}.card span{color:#5b6b62}
+.maker{background:#fff;border:1px solid #dfe8e2;border-radius:16px;padding:18px;margin-bottom:16px;overflow-x:auto}
 .maker h2{margin:0 0 4px;font-size:22px}.meta{color:#5b6b62;margin:0 0 14px}
-table{width:100%;border-collapse:collapse}
-th,td{padding:11px 12px;text-align:right;border-bottom:1px solid #edf2ef;vertical-align:top}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.stat{background:#edf5f0;border-radius:12px;padding:10px 14px}.stat b{display:block;font-size:20px}
+table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:11px 12px;text-align:right;border-bottom:1px solid #edf2ef;vertical-align:top}
 th{background:#0b3d2e;color:#fff}.empty{padding:28px;text-align:center;color:#5b6b62;background:#fff;border-radius:16px}
-#updated{color:#5b6b62;font-size:13px;margin-top:14px}
+#updated{color:#5b6b62;font-size:13px;margin-top:14px}button{background:#0b3d2e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer}
+button.light{background:#e7efea;color:#0b3d2e}button:disabled{opacity:.6}input,select{font:inherit;padding:9px 10px;border:1px solid #cbd8d0;border-radius:10px;background:#fff}
+.auth{max-width:420px;margin:8vh auto;background:#fff;border:1px solid #dfe8e2;border-radius:20px;padding:28px}.auth label{display:block;margin:14px 0 6px}.auth input{width:100%;box-sizing:border-box}.auth button{width:100%;margin-top:18px}
+.err{color:#b00020;min-height:22px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.rate input{width:80px}.amount{width:110px}.badge{display:inline-block;background:#edf5f0;border-radius:999px;padding:4px 10px}
 @media(max-width:700px){body{padding:16px}th,td{padding:9px 7px;font-size:13px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<h1>لوحة عملاء صناع المحتوى</h1>
-<p class="sub">كل عميل يملأ فورم الفانل ويضغط زر الواتساب يتسجل هنا تلقائيًا تحت صانع المحتوى صاحب الرابط (utm_source). اللوحة تتحدث كل 30 ثانية.</p>
+<div id="auth" class="auth" hidden>
+<h1 id="authTitle">تسجيل الدخول</h1>
+<p class="sub" id="authSub">اكتب كلمة سر اللوحة.</p>
+<label for="pw">كلمة السر</label>
+<input id="pw" type="password" autocomplete="current-password">
+<div id="pw2wrap" hidden><label for="pw2">اكتب كلمة السر تاني للتأكيد</label><input id="pw2" type="password" autocomplete="new-password"></div>
+<p class="err" id="authErr"></p>
+<button id="authBtn">دخول</button>
+</div>
+<div id="app" class="wrap" hidden>
+<div class="top"><div><h1>لوحة عملاء صناع المحتوى</h1><p class="sub">كل عميل يملأ فورم الفانل ويضغط زر الواتساب يتسجل هنا تلقائيًا تحت صانع المحتوى صاحب الرابط (utm_source). اللوحة تتحدث كل 30 ثانية.</p></div><button class="light" id="logout">تسجيل خروج</button></div>
 <div class="cards">
 <div class="card"><b id="total">…</b><span>إجمالي العملاء</span></div>
 <div class="card"><b id="count">…</b><span>عدد صناع المحتوى</span></div>
@@ -33,34 +51,75 @@ th{background:#0b3d2e;color:#fff}.empty{padding:28px;text-align:center;color:#5b
 <p id="updated"></p>
 </div>
 <script>
+var setupMode=false, timer=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function fmt(v){return v?new Date(v).toLocaleString('ar-EG'):'—';}
-async function load(){
-  try{
-    const r=await fetch('/api/stats?t='+Date.now());
-    const d=await r.json();
-    document.getElementById('total').textContent=d.total_leads;
-    document.getElementById('count').textContent=d.marketers.length;
-    document.getElementById('orders').textContent=d.total_orders;
-    const box=document.getElementById('makers');
-    if(!d.marketers.length){box.innerHTML='<div class="empty">لسه ما فيش عملاء مسجلين</div>';}
-    else{
-      box.innerHTML=d.marketers.map(function(m){
-        const rows=(m.customers||[]).map(function(c){
-          return '<tr><td>'+esc(c.name)+'</td><td dir="ltr">'+esc(c.phone)+'</td><td>'+esc(c.activity)+'</td><td>'+esc(c.country)+'</td><td>'+fmt(c.created_at)+'</td></tr>';
-        }).join('');
-        return '<section class="maker"><h2>'+esc(m.utm_source)+' — '+m.leads+' عميل</h2>'+
-          '<p class="meta">آخر عميل: '+esc(m.last_customer||'—')+' · '+fmt(m.last_lead_at)+(m.orders?' · طلبات متجر قديمة: '+m.orders:'')+'</p>'+
-          (rows?'<table><thead><tr><th>الاسم</th><th>رقم الواتساب</th><th>نوع النشاط</th><th>البلد</th><th>الوقت</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="meta">لا يوجد عملاء بعد</p>')+
-          '</section>';
-      }).join('');
-    }
-    document.getElementById('updated').textContent='آخر تحديث: '+new Date(d.updated_at).toLocaleString('ar-EG');
-  }catch(e){
-    document.getElementById('makers').innerHTML='<div class="empty">حصل خطأ في التحميل، هنحاول تاني تلقائيًا</div>';
-  }
+function fmt(v){return v?new Date(v).toLocaleString('ar-EG'):'-';}
+function money(v){return (Number(v)||0).toLocaleString('ar-EG',{maximumFractionDigits:2});}
+async function api(path,opts){var r=await fetch(path,Object.assign({headers:{'Content-Type':'application/json'}},opts||{}));var d={};try{d=await r.json();}catch(e){}if(!r.ok)throw new Error(d.error||'حصل خطأ');return d;}
+function showAuth(setup){setupMode=setup;document.getElementById('app').hidden=true;document.getElementById('auth').hidden=false;document.getElementById('pw2wrap').hidden=!setup;document.getElementById('authTitle').textContent=setup?'اعمل كلمة سر للوحة':'تسجيل الدخول';document.getElementById('authSub').textContent=setup?'اختار كلمة سر للوحة واكتبها مرتين. هتتحفظ مشفرة، وبعدها الدخول هيبقى بيها.':'اكتب كلمة سر اللوحة.';document.getElementById('authBtn').textContent=setup?'حفظ كلمة السر والدخول':'دخول';}
+function showApp(){document.getElementById('auth').hidden=true;document.getElementById('app').hidden=false;load();if(timer)clearInterval(timer);timer=setInterval(load,30000);}
+document.getElementById('authBtn').onclick=async function(){
+ var pw=document.getElementById('pw').value, err=document.getElementById('authErr');err.textContent='';
+ if(pw.length<6){err.textContent='كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.';return;}
+ if(setupMode&&pw!==document.getElementById('pw2').value){err.textContent='كلمتين السر مش زي بعض.';return;}
+ this.disabled=true;
+ try{await api('/api/auth',{method:'POST',body:JSON.stringify({action:setupMode?'setup':'login',password:pw})});document.getElementById('pw').value='';document.getElementById('pw2').value='';showApp();}
+ catch(e){err.textContent=e.message==='invalid password'?'كلمة السر غلط.':e.message;}
+ this.disabled=false;
+};
+document.getElementById('logout').onclick=async function(){try{await api('/api/auth',{method:'POST',body:JSON.stringify({action:'logout'})});}catch(e){}if(timer)clearInterval(timer);showAuth(false);};
+async function updateLead(src,phone,status,amount){
+ await api('/api/lead-update',{method:'POST',body:JSON.stringify({utm_source:src,phone_normalized:phone,status:status,amount:amount})});load();
 }
-load();setInterval(load,30000);
+async function updateRate(src,rate){
+ await api('/api/maker-update',{method:'POST',body:JSON.stringify({utm_source:src,commission_rate:Number(rate)})});load();
+}
+window.changeStatus=function(sel){
+ var tr=sel.closest('tr'), amt=tr.querySelector('.amount');
+ if(sel.value==='اشترك وقفل البيع'){amt.hidden=false;amt.focus();if(!amt.value)return;}
+ updateLead(sel.dataset.src,sel.dataset.phone,sel.value,amt.value).catch(function(e){alert(e.message);load();});
+};
+window.saveAmount=function(btn){var tr=btn.closest('tr'),sel=tr.querySelector('select'),amt=tr.querySelector('.amount');updateLead(sel.dataset.src,sel.dataset.phone,sel.value,amt.value).catch(function(e){alert(e.message);});};
+window.saveRate=function(btn){var box=btn.closest('.rate'),input=box.querySelector('input');updateRate(input.dataset.src,input.value).catch(function(e){alert(e.message);load();});};
+function customerRow(m,c){
+ var opts=['جديد','اشترك وقفل البيع','كنسل'].map(function(s){return '<option'+(s===c.status?' selected':'')+'>'+s+'</option>';}).join('');
+ var sub=c.status==='اشترك وقفل البيع';
+ return '<tr><td>'+esc(c.name)+'</td><td dir="ltr">'+esc(c.phone)+'</td><td>'+esc(c.activity)+'</td><td>'+esc(c.country)+'</td><td>'+esc(fmt(c.created_at))+'</td>'+
+ '<td><span class="badge">'+esc(c.status)+'</span><div class="row" style="margin-top:8px"><select data-src="'+esc(m.utm_source)+'" data-phone="'+esc(c.phone_normalized)+'" onchange="changeStatus(this)">'+opts+'</select>'+
+ '<input class="amount" type="number" min="0" step="any" placeholder="مبلغ أول دفعة" value="'+(c.amount==null?'':esc(c.amount))+'"'+(sub?'':' hidden')+'>'+
+ '<button class="light" onclick="saveAmount(this)"'+(sub?'':' hidden')+'>حفظ المبلغ</button></div>'+
+ (sub?'<div>أول دفعة: '+money(c.amount)+' ج.م<br>العمولة ('+money(m.commission_rate)+'%): <b>'+money(c.commission)+' ج.م</b></div>':'')+'</td></tr>';
+}
+async function load(){
+ try{
+  var d=await api('/api/stats');
+  document.getElementById('total').textContent=d.total_leads;
+  document.getElementById('count').textContent=d.total_marketers;
+  document.getElementById('orders').textContent=d.total_orders;
+  var makers=(d.marketers||[]).filter(function(m){return m.leads>0;});
+  document.getElementById('makers').innerHTML=makers.length?makers.map(function(m){
+   return '<section class="maker"><h2>'+esc(m.utm_source)+'</h2><p class="meta">آخر عميل: '+esc(m.last_customer||'-')+' — '+esc(fmt(m.last_lead_at))+'</p>'+
+   '<div class="stats">'+
+   '<div class="stat"><b>'+m.leads+'</b>جاب كام عميل</div>'+
+   '<div class="stat"><b>'+m.subscribed+'</b>اشترك وقفل البيع</div>'+
+   '<div class="stat"><b>'+m.cancelled+'</b>كنسل</div>'+
+   '<div class="stat"><b>'+money(m.subscription_rate)+'%</b>نسبة الاشتراك</div>'+
+   '<div class="stat"><b>'+money(m.total_commission)+' ج.م</b>إجمالي العمولات المستحقة</div></div>'+
+   '<div class="row rate"><label>نسبة عمولة الصانع %</label><input type="number" min="0" max="100" step="any" data-src="'+esc(m.utm_source)+'" value="'+esc(m.commission_rate)+'"><button class="light" onclick="saveRate(this)">حفظ النسبة</button><span class="meta">الافتراضي 20% لأي صانع جديد</span></div>'+
+   '<table><thead><tr><th>الاسم</th><th>رقم الواتساب</th><th>نوع النشاط</th><th>البلد</th><th>الوقت</th><th>الحالة</th></tr></thead><tbody>'+
+   m.customers.map(function(c){return customerRow(m,c);}).join('')+'</tbody></table></section>';
+  }).join(''):'<div class="empty">لسه مفيش عملاء متسجلين.</div>';
+  document.getElementById('updated').textContent='آخر تحديث: '+fmt(d.updated_at);
+ }catch(e){
+  if(e.message==='unauthorized'){if(timer)clearInterval(timer);showAuth(false);}
+  else document.getElementById('makers').innerHTML='<div class="empty">تعذر تحميل البيانات. حاول تاني.</div>';
+ }
+}
+(async function(){
+ try{var d=await api('/api/auth');if(!d.setup)showAuth(true);else if(d.authed)showApp();else showAuth(false);}
+ catch(e){showAuth(false);}
+})();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}
 </script>
 </body>
 </html>
