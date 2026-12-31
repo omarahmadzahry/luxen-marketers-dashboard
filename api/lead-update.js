@@ -3,7 +3,7 @@ import { isAuthed } from './_auth.js';
 const STATUSES=['جديد','اشترك وقفل البيع','كنسل'];
 const SETUP_KEYS=['account','linked','trainer_set','training','test','live'];
 function safeKey(v){return String(v||'بدون-مصدر').trim().replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'بدون-مصدر';}
-function addMonth(dateStr){const d=new Date(dateStr+'T12:00:00');d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10);}
+function addMonth(s){const d=new Date(s+'T12:00:00');d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10);}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST')return res.status(405).json({error:'method not allowed'});
@@ -20,8 +20,12 @@ export default async function handler(req,res){
   const record=await r.json();
   if(!Array.isArray(record.payments))record.payments=[];
   const today=new Date().toISOString().slice(0,10);
-  if(body.commission_paid!==undefined)record.commission_paid=!!body.commission_paid;if(body.setup&&typeof body.setup==='object'){record.setup=record.setup||{};for(const k of SETUP_KEYS)if(k in body.setup)record.setup[k]=!!body.setup[k];}if(body.service_number!==undefined)record.service_number=String(body.service_number||'').slice(0,30);if(body.trainer_number!==undefined)record.trainer_number=String(body.trainer_number||'').slice(0,30);if(body.action==='renew'){
-   if(body.action==='renew'){record.renewal_date=addMonth(record.renewal_date||today);
+  if(body.commission_paid!==undefined)record.commission_paid=!!body.commission_paid;
+  if(body.setup&&typeof body.setup==='object'){record.setup=record.setup||{};for(const k of SETUP_KEYS)if(k in body.setup)record.setup[k]=!!body.setup[k];}
+  if(body.service_number!==undefined)record.service_number=String(body.service_number||'').slice(0,30);
+  if(body.trainer_number!==undefined)record.trainer_number=String(body.trainer_number||'').slice(0,30);
+  if(body.action==='renew'){
+   record.renewal_date=addMonth(record.renewal_date||today);
    record.status='اشترك وقفل البيع';
    record.payments.push({amount:Number(record.monthly_price)||0,date:today,type:'تجديد'});
   }else if(body.action==='cancel_subscription'){
@@ -37,10 +41,6 @@ export default async function handler(req,res){
     if(!record.renewal_date)record.renewal_date=addMonth(record.start_date);
     if(record.amount&&!record.payments.some(p=>p.type==='أول دفعة'))record.payments.push({amount:record.amount,date:record.start_date,type:'أول دفعة'});
    }
-   if(body.commission_paid!==undefined)record.commission_paid=!!body.commission_paid;
-   if(body.setup&&typeof body.setup==='object'){record.setup=record.setup||{};for(const k of SETUP_KEYS)if(k in body.setup)record.setup[k]=!!body.setup[k];}
-   if(body.service_number!==undefined)record.service_number=String(body.service_number||'').slice(0,30);
-   if(body.trainer_number!==undefined)record.trainer_number=String(body.trainer_number||'').slice(0,30);
   }
   record.updated_at=new Date().toISOString();
   await put(pathname,JSON.stringify(record),{access:'public',contentType:'application/json',addRandomSuffix:false,allowOverwrite:true});
