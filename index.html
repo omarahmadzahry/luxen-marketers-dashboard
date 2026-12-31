@@ -3,47 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة طلبات المسوّقين | Luxen</title>
+<title>لوحة عملاء صناع المحتوى | Luxen</title>
 <style>
 body{font-family:system-ui,Tahoma,Arial,sans-serif;background:#f4f7f5;color:#12211a;margin:0;padding:28px}
-.wrap{max-width:900px;margin:auto}
+.wrap{max-width:1000px;margin:auto}
 h1{margin:0 0 6px;font-size:30px}.sub{color:#5b6b62;margin:0 0 22px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
 .card{background:#fff;border:1px solid #dfe8e2;border-radius:16px;padding:18px}
 .card b{font-size:34px;display:block}.card span{color:#5b6b62}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}
-th,td{padding:14px 16px;text-align:right;border-bottom:1px solid #edf2ef}
-th{background:#0b3d2e;color:#fff}.empty{padding:28px;text-align:center;color:#5b6b62}
+.maker{background:#fff;border:1px solid #dfe8e2;border-radius:16px;padding:18px;margin-bottom:16px}
+.maker h2{margin:0 0 4px;font-size:22px}.meta{color:#5b6b62;margin:0 0 14px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 12px;text-align:right;border-bottom:1px solid #edf2ef;vertical-align:top}
+th{background:#0b3d2e;color:#fff}.empty{padding:28px;text-align:center;color:#5b6b62;background:#fff;border-radius:16px}
 #updated{color:#5b6b62;font-size:13px;margin-top:14px}
+@media(max-width:700px){body{padding:16px}th,td{padding:9px 7px;font-size:13px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>لوحة طلبات المسوّقين</h1>
-<p class="sub">عدد طلبات كل مسوّق حسب utm_source — تتحدث تلقائيًا كل 30 ثانية من طلبات EasyOrders.</p>
+<h1>لوحة عملاء صناع المحتوى</h1>
+<p class="sub">كل عميل يملأ فورم الفانل ويضغط زر الواتساب يتسجل هنا تلقائيًا تحت صانع المحتوى صاحب الرابط (utm_source). اللوحة تتحدث كل 30 ثانية.</p>
 <div class="cards">
-<div class="card"><b id="total">…</b><span>إجمالي الطلبات</span></div>
-<div class="card"><b id="count">…</b><span>عدد المسوّقين</span></div>
+<div class="card"><b id="total">…</b><span>إجمالي العملاء</span></div>
+<div class="card"><b id="count">…</b><span>عدد صناع المحتوى</span></div>
+<div class="card"><b id="orders">…</b><span>طلبات متجر قديمة</span></div>
 </div>
-<table>
-<thead><tr><th>المسوّق (utm_source)</th><th>عدد الطلبات</th><th>إجمالي القيمة</th><th>آخر طلب</th></tr></thead>
-<tbody id="rows"><tr><td colspan="4" class="empty">جاري التحميل…</td></tr></tbody>
-</table>
+<div id="makers"><div class="empty">جاري التحميل…</div></div>
 <p id="updated"></p>
 </div>
 <script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmt(v){return v?new Date(v).toLocaleString('ar-EG'):'—';}
 async function load(){
   try{
     const r=await fetch('/api/stats?t='+Date.now());
     const d=await r.json();
-    document.getElementById('total').textContent=d.total_orders;
+    document.getElementById('total').textContent=d.total_leads;
     document.getElementById('count').textContent=d.marketers.length;
-    const rows=document.getElementById('rows');
-    if(!d.marketers.length){rows.innerHTML='<tr><td colspan="4" class="empty">لسه ما فيش طلبات مسجلة من الويبهوك</td></tr>';}
-    else{rows.innerHTML=d.marketers.map(m=>'<tr><td>'+m.utm_source+'</td><td><b>'+m.orders+'</b></td><td>'+(m.total||0)+' ج.م</td><td>'+(m.last_order_at?new Date(m.last_order_at).toLocaleString('ar-EG'):'—')+'</td></tr>').join('');}
+    document.getElementById('orders').textContent=d.total_orders;
+    const box=document.getElementById('makers');
+    if(!d.marketers.length){box.innerHTML='<div class="empty">لسه ما فيش عملاء مسجلين</div>';}
+    else{
+      box.innerHTML=d.marketers.map(function(m){
+        const rows=(m.customers||[]).map(function(c){
+          return '<tr><td>'+esc(c.name)+'</td><td dir="ltr">'+esc(c.phone)+'</td><td>'+esc(c.activity)+'</td><td>'+esc(c.country)+'</td><td>'+fmt(c.created_at)+'</td></tr>';
+        }).join('');
+        return '<section class="maker"><h2>'+esc(m.utm_source)+' — '+m.leads+' عميل</h2>'+
+          '<p class="meta">آخر عميل: '+esc(m.last_customer||'—')+' · '+fmt(m.last_lead_at)+(m.orders?' · طلبات متجر قديمة: '+m.orders:'')+'</p>'+
+          (rows?'<table><thead><tr><th>الاسم</th><th>رقم الواتساب</th><th>نوع النشاط</th><th>البلد</th><th>الوقت</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="meta">لا يوجد عملاء بعد</p>')+
+          '</section>';
+      }).join('');
+    }
     document.getElementById('updated').textContent='آخر تحديث: '+new Date(d.updated_at).toLocaleString('ar-EG');
   }catch(e){
-    document.getElementById('rows').innerHTML='<tr><td colspan="4" class="empty">حصل خطأ في التحميل، هنحاول تاني تلقائيًا</td></tr>';
+    document.getElementById('makers').innerHTML='<div class="empty">حصل خطأ في التحميل، هنحاول تاني تلقائيًا</div>';
   }
 }
 load();setInterval(load,30000);
