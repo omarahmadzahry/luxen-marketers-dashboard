@@ -25,7 +25,7 @@ textarea{min-height:92px}.empty{padding:24px;text-align:center;color:#5b6b62;bac
 <p class="err" id="authErr"></p><button id="authBtn">دخول</button></div>
 <div id="app" class="wrap" hidden>
 <div class="top"><div><h1>لوحة صناع المحتوى</h1><p class="sub" id="updated">برنامج Luxen الكامل</p></div><div class="row shrink"><button class="light shrink" onclick="load()">تحديث</button><button class="light shrink" id="logout">خروج</button></div></div>
-<section id="sec-makers"><h2>الصناع</h2><label>بحث بالاسم في الصناع</label><input id="makerSearch" placeholder="اكتب اسم الصانع" oninput="render()"><p><button class="light" onclick="downloadBackup()">تنزيل نسخة احتياطية</button></p>
+<section id="sec-makers"><h2>الصناع</h2><label>بحث بالاسم في الصناع</label><input id="makerSearch" placeholder="اكتب اسم الصانع" oninput="render()"><p><a class="btn light" href="/api/backup" download>تنزيل نسخة احتياطية</a></p>
 <div class="card"><h3>إضافة صانع محتوى</h3><label>اسم الصانع</label><input id="makerName" placeholder="مثال: أحمد" oninput="autoSlug()">
 <label>كود الرابط utm_source (إنجليزي من غير مسافات، قابل للتعديل)</label><input id="makerSlug" dir="ltr" placeholder="ahmed">
 <label>طريقة دفع العمولة (رقم المحفظة أو الحساب)</label><input id="makerPayout" placeholder="مثال: محفظة 0100..."><label>نسبة العمولة %</label><input id="makerRate" type="number" min="0" max="100" step="any" value="20">
