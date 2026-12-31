@@ -76,7 +76,7 @@ async function updateRate(src,rate){
 }
 window.changeStatus=function(sel){
  var tr=sel.closest('tr'), amt=tr.querySelector('.amount');
- if(sel.value==='اشترك وقفل البيع'){amt.hidden=false;amt.focus();if(!amt.value)return;}
+ if(sel.value==='اشترك وقفل البيع'){amt.hidden=false;tr.querySelector('button').hidden=false;amt.focus();if(!amt.value)return;}
  updateLead(sel.dataset.src,sel.dataset.phone,sel.value,amt.value).catch(function(e){alert(e.message);load();});
 };
 window.saveAmount=function(btn){var tr=btn.closest('tr'),sel=tr.querySelector('select'),amt=tr.querySelector('.amount');updateLead(sel.dataset.src,sel.dataset.phone,sel.value,amt.value).catch(function(e){alert(e.message);});};
