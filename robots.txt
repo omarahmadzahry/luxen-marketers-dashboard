@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /service
+Disallow: /
+
+Sitemap: https://luxen-marketers-dashboard.vercel.app/sitemap.xml
