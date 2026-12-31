@@ -1,11 +1,11 @@
 import { put, head } from '@vercel/blob';
 
-const ALLOWED_ORIGIN = 'https://luxen-eg.myeasyorders.com';
+const ALLOWED_ORIGINS = ['https://luxen-eg.myeasyorders.com','https://luxen-marketers-dashboard.vercel.app'];
 
 function cors(req, res) {
   const origin = req.headers.origin;
-  if (origin === ALLOWED_ORIGIN) {
-    res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
-  if (req.headers.origin && req.headers.origin !== ALLOWED_ORIGIN) {
+  if (req.headers.origin && !ALLOWED_ORIGINS.includes(req.headers.origin)) {
     return res.status(403).json({ error: 'origin not allowed' });
   }
   try {
