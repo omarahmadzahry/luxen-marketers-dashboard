@@ -20,8 +20,8 @@ export default async function handler(req,res){
   const record=await r.json();
   if(!Array.isArray(record.payments))record.payments=[];
   const today=new Date().toISOString().slice(0,10);
-  if(body.action==='renew'){
-   record.renewal_date=addMonth(record.renewal_date||today);
+  if(body.commission_paid!==undefined)record.commission_paid=!!body.commission_paid;if(body.setup&&typeof body.setup==='object'){record.setup=record.setup||{};for(const k of SETUP_KEYS)if(k in body.setup)record.setup[k]=!!body.setup[k];}if(body.service_number!==undefined)record.service_number=String(body.service_number||'').slice(0,30);if(body.trainer_number!==undefined)record.trainer_number=String(body.trainer_number||'').slice(0,30);if(body.action==='renew'){
+   if(body.action==='renew'){record.renewal_date=addMonth(record.renewal_date||today);
    record.status='اشترك وقفل البيع';
    record.payments.push({amount:Number(record.monthly_price)||0,date:today,type:'تجديد'});
   }else if(body.action==='cancel_subscription'){
