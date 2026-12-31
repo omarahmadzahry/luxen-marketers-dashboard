@@ -10,8 +10,8 @@ export default async function handler(req,res){
   const orders=await readAll('orders/');
   const settings=await readAll('settings/makers/');
   const by={};
-  const entry=src=>{if(!by[src])by[src]={utm_source:src,name:src,leads:0,orders:0,subscribed:0,cancelled:0,new_count:0,commission_rate:20,total_commission:0,commission_due:0,commission_paid:0,subscription_rate:0,last_lead_at:null,last_customer:null,customers:[]};return by[src];};
-  for(const s of settings){if(s&&s.utm_source){const m=entry(s.utm_source);m.name=s.name||s.utm_source;if(Number.isFinite(Number(s.commission_rate)))m.commission_rate=Number(s.commission_rate);}}
+  const entry=src=>{if(!by[src])by[src]={utm_source:src,name:src,leads:0,orders:0,subscribed:0,cancelled:0,new_count:0,commission_rate:20,payout_method:'',total_commission:0,commission_due:0,commission_paid:0,subscription_rate:0,last_lead_at:null,last_customer:null,customers:[]};return by[src];};
+  for(const s of settings){if(s&&s.utm_source){const m=entry(s.utm_source);m.name=s.name||s.utm_source;m.payout_method=s.payout_method||'';if(Number.isFinite(Number(s.commission_rate)))m.commission_rate=Number(s.commission_rate);}}
   const now=new Date();const monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   let monthIncome=0;
   leads.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
@@ -26,7 +26,7 @@ export default async function handler(req,res){
    if(status==='اشترك وقفل البيع')m.subscribed++;else if(status==='كنسل')m.cancelled++;else m.new_count++;
    m.total_commission=round(m.total_commission+commission);
    if(lead.commission_paid)m.commission_paid=round(m.commission_paid+commission);else m.commission_due=round(m.commission_due+commission);
-   m.customers.push({name:lead.name,phone:lead.phone,phone_normalized:lead.phone_normalized||String(lead.phone||'').replace(/\D/g,''),activity:lead.activity,country:lead.country,created_at:lead.created_at,utm_source:lead.utm_source||'بدون مصدر',status,amount,commission,commission_paid:!!lead.commission_paid,monthly_price:lead.monthly_price??null,start_date:lead.start_date||null,renewal_date:lead.renewal_date||null,payments,setup:lead.setup||{},service_number:lead.service_number||'',trainer_number:lead.trainer_number||''});
+   m.customers.push({name:lead.name,phone:lead.phone,phone_normalized:lead.phone_normalized||String(lead.phone||'').replace(/\D/g,''),activity:lead.activity,country:lead.country,created_at:lead.created_at,utm_source:lead.utm_source||'بدون مصدر',status,amount,commission,commission_paid:!!lead.commission_paid,monthly_price:lead.monthly_price??null,start_date:lead.start_date||null,renewal_date:lead.renewal_date||null,payments,follow_up_date:lead.follow_up_date||null,follow_up_done:!!lead.follow_up_done,notes:lead.notes||'',setup:lead.setup||{},service_number:lead.service_number||'',trainer_number:lead.trainer_number||''});
    if(!m.last_lead_at||lead.created_at>m.last_lead_at){m.last_lead_at=lead.created_at;m.last_customer=lead.name;}
   }
   for(const o of orders)entry(o.utm_source||'بدون مصدر').orders++;
